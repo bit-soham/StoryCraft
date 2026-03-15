@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ analysis.title }} — Pitch Visualizer</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#0a0a0f;--surface:#12121a;--s2:#1a1a26;--border:#2a2a3a;--text:#e4e4ed;--muted:#8888a0;--accent:#6366f1;--glow:rgba(99,102,241,.15)}
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+        .page{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+        .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px}
+        .back{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500}
+        .back:hover{color:var(--text)}
+        .tag{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent);background:var(--glow);padding:5px 12px;border-radius:99px}
+        .hd{text-align:center;margin-bottom:40px}
+        .hd h1{font-family:'DM Serif Display',serif;font-size:34px;font-weight:400;margin-bottom:10px}
+        .hd .sum{font-size:15px;color:var(--muted);max-width:600px;margin:0 auto;line-height:1.6}
+        .arc{display:flex;align-items:center;justify-content:center;margin-bottom:40px;flex-wrap:wrap;gap:4px}
+        .arc-step{display:flex;align-items:center}
+        .arc-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px}
+        .arc-lbl{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-left:6px}
+        .arc-line{width:40px;height:2px;margin:0 8px;opacity:.3}
+        .panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-bottom:44px}
+        .panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;opacity:0;transform:translateY(20px);animation:fu .5s ease forwards}
+        .panel:nth-child(1){animation-delay:.1s}.panel:nth-child(2){animation-delay:.2s}.panel:nth-child(3){animation-delay:.3s}.panel:nth-child(4){animation-delay:.4s}.panel:nth-child(5){animation-delay:.5s}.panel:nth-child(6){animation-delay:.6s}.panel:nth-child(7){animation-delay:.7s}.panel:nth-child(8){animation-delay:.8s}
+        @keyframes fu{to{opacity:1;transform:translateY(0)}}
+        .panel img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block;background:var(--s2)}
+        .noimg{width:100%;aspect-ratio:3/2;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
+        .pcon{padding:16px}
+        .plbl{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:5px;margin-bottom:8px}
+        .l-problem{color:#ef4444;background:rgba(239,68,68,.1)}.l-pain{color:#f97316;background:rgba(249,115,22,.1)}.l-solution{color:#3b82f6;background:rgba(59,130,246,.1)}.l-result{color:#22c55e;background:rgba(34,197,94,.1)}
+        .pcap{font-size:15px;line-height:1.4;font-weight:500}
+        .pemo{margin-top:6px;font-size:12px;color:var(--muted);font-style:italic}
+        .pnum{font-size:11px;color:var(--muted);opacity:.4;margin-top:4px}
+        .info{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:32px}
+        .stitle{font-family:'DM Serif Display',serif;font-size:18px;margin-bottom:14px}
+        .igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+        .icard{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:14px}
+        .icard .nm{font-weight:600;font-size:14px;margin-bottom:2px}
+        .icard .rl{font-size:12px;color:var(--accent);margin-bottom:5px}
+        .icard .ds{font-size:12px;color:var(--muted);line-height:1.5}
+        .scard{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px}
+        .scard .nm{font-weight:600;font-size:14px;margin-bottom:3px}
+        .foot{text-align:center;padding-top:24px;border-top:1px solid var(--border);color:var(--muted);font-size:13px}
+        .foot a{color:var(--accent);text-decoration:none}
+        @media(max-width:600px){.hd h1{font-size:26px}.panels{grid-template-columns:1fr}.arc{display:none}}
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="top">
+        <a href="/" class="back">← New Storyboard</a>
+        <span class="tag">{{ style_label }}</span>
+    </div>
+
+    <div class="hd">
+        <h1>{{ analysis.title }}</h1>
+        <p class="sum">{{ analysis.summary }}</p>
+    </div>
+
+    <div class="arc">
+        {% set seen = [] %}
+        {% for p in panels %}
+            {% if p.narrative_label not in seen %}
+                {% if seen %}<div class="arc-line" style="background:{{ get_color(p.narrative_label) }}"></div>{% endif %}
+                <div class="arc-step">
+                    <div class="arc-dot" style="background:{{ get_color(p.narrative_label) }}20;border:2px solid {{ get_color(p.narrative_label) }}">{{ get_icon(p.narrative_label) }}</div>
+                    <span class="arc-lbl" style="color:{{ get_color(p.narrative_label) }}">{{ p.narrative_label }}</span>
+                </div>
+                {% set _ = seen.append(p.narrative_label) %}
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <div class="panels">
+        {% for p in panels %}
+        <div class="panel">
+            {% if p.image_path %}
+                <img src="/{{ p.image_path }}" alt="Panel {{ p.panel_number }}" loading="lazy">
+            {% else %}
+                <div class="noimg">Image generation failed</div>
+            {% endif %}
+            <div class="pcon">
+                <div class="plbl" style="color:{{ get_color(p.narrative_label) }};background:{{ get_color(p.narrative_label) }}18">{{ get_icon(p.narrative_label) }} {{ p.narrative_label }}</div>
+                <p class="pcap">{{ p.caption }}</p>
+                <p class="pemo">{{ p.emotion }}</p>
+                <p class="pnum">Panel {{ p.panel_number }} of {{ panels|length }}</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+
+    <div class="foot"><p>Generated by <strong>Pitch Visualizer</strong> · <a href="/">Create another</a></p></div>
+</div>
+</body>
+</html>

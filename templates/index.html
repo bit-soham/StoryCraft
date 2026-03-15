@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pitch Visualizer</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#0a0a0f;--surface:#12121a;--s2:#1a1a26;--border:#2a2a3a;--text:#e4e4ed;--muted:#8888a0;--accent:#6366f1;--glow:rgba(99,102,241,.15);--hover:#818cf8}
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;justify-content:center}
+        .wrap{width:100%;max-width:700px;padding:50px 24px}
+        .hd{text-align:center;margin-bottom:40px}
+        .badge{display:inline-block;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);background:var(--glow);padding:6px 14px;border-radius:99px;margin-bottom:16px}
+        h1{font-family:'DM Serif Display',serif;font-size:40px;font-weight:400;margin-bottom:8px}
+        .sub{font-size:15px;color:var(--muted)}
+        .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px}
+        .fg{margin-bottom:22px}
+        .lbl{display:block;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px}
+        textarea,input[type=text]{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:13px 15px;font-family:inherit;font-size:14px;color:var(--text);line-height:1.6;transition:border-color .2s}
+        textarea{min-height:140px;resize:vertical}
+        textarea:focus,input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+        ::placeholder{color:var(--muted);opacity:.5}
+        .hint{font-size:11px;color:var(--muted);margin-top:5px;opacity:.7}
+        .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+        .si{position:relative}
+        .si input{position:absolute;opacity:0;width:0;height:0}
+        .si label{display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 10px;background:var(--s2);border:1.5px solid var(--border);border-radius:10px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:all .2s}
+        .si input:checked+label{border-color:var(--accent);background:var(--glow);color:var(--text)}
+        .si label:hover{border-color:var(--hover);color:var(--text)}
+        .toggle{cursor:pointer;padding:12px 16px;background:var(--s2);border:1px solid var(--border);border-radius:10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;user-select:none;transition:border-color .2s}
+        .toggle:hover{border-color:var(--accent)}
+        .toggle.open{border-radius:10px 10px 0 0}
+        .toggle .arr{transition:transform .3s;font-size:13px}
+        .toggle.open .arr{transform:rotate(180deg)}
+        .expand{display:none;background:var(--s2);border:1px solid var(--border);border-top:none;border-radius:0 0 10px 10px;padding:16px}
+        .expand.open{display:block}
+        .ig{margin-bottom:12px}.ig:last-child{margin-bottom:0}
+        .il{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;display:block}
+        button[type=submit]{width:100%;padding:15px;font-family:inherit;font-size:15px;font-weight:600;color:#fff;background:var(--accent);border:none;border-radius:10px;cursor:pointer;transition:all .2s;margin-top:4px}
+        button:hover{background:var(--hover);transform:translateY(-1px);box-shadow:0 6px 20px rgba(99,102,241,.3)}
+        button.ld{pointer-events:none;opacity:.8}
+        button.ld::after{content:'';display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;margin-left:10px;animation:sp .8s linear infinite;vertical-align:middle}
+        @keyframes sp{to{transform:rotate(360deg)}}
+        .err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:13px 16px;margin-bottom:18px;font-size:14px;color:#fca5a5}
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="hd">
+        <div class="badge">AI Sales Storyboard</div>
+        <h1>Pitch Visualizer</h1>
+        <p class="sub">Paste a sales narrative. Get a visual storyboard.</p>
+    </div>
+    <div class="card">
+        {% if error %}<div class="err">{{ error }}</div>{% endif %}
+        <form action="/generate" method="post" id="f">
+            <div class="fg">
+                <label class="lbl">Sales Narrative</label>
+                <textarea name="narrative_text" required placeholder="Example: Sarah, a small business owner, was drowning in customer emails and missing half her leads...">{{ previous_text or '' }}</textarea>
+                <p class="hint">3–8 sentences. AI decides characters, setting, and panels automatically.</p>
+            </div>
+            <div class="fg">
+                <label class="lbl">Visual Style</label>
+                <div class="sgrid">
+                    {% for key, s in styles.items() %}
+                    <div class="si">
+                        <input type="radio" name="style_key" id="s_{{ key }}" value="{{ key }}" {{ 'checked' if key == 'story' else '' }}>
+                        <label for="s_{{ key }}">{{ s.label }}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="fg">
+                <div class="toggle" id="tg"><span>Character (Optional)</span><span class="arr">▼</span></div>
+                <div class="expand" id="ex">
+                    <div class="ig">
+                        <label class="il">Name</label>
+                        <input type="text" name="char_name" placeholder="e.g., Sarah">
+                    </div>
+                    <div class="ig">
+                        <label class="il">Appearance</label>
+                        <textarea name="char_desc" style="min-height:70px" placeholder="e.g., 30 year old woman, round face, brown eyes, shoulder-length brown hair, cream blazer"></textarea>
+                        <p class="hint">If provided, ONLY this character appears. If blank, AI creates characters from the story.</p>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" id="btn">Generate Storyboard</button>
+        </form>
+    </div>
+</div>
+<script>
+document.getElementById('tg').onclick=()=>{document.getElementById('tg').classList.toggle('open');document.getElementById('ex').classList.toggle('open')};
+document.getElementById('f').onsubmit=()=>{const b=document.getElementById('btn');b.classList.add('ld');b.textContent='Generating'};
+</script>
+</body>
+</html>
